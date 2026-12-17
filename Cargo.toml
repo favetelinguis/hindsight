@@ -1,6 +1,6 @@
 [package]
 name = "hindsight"
-version = "0.6.1"
+version = "0.7.0"
 edition = "2021"
 description = "A fast command history recorder and search tool for zsh, bash, and nushell"
 
