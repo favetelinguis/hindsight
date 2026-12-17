@@ -696,10 +696,23 @@ fn open_in_editor(initial: &str, tag: &str) -> Result<String> {
     // Split so values like `code --wait` work.
     let mut parts = editor.split_whitespace();
     let prog = parts.next().unwrap_or("vi");
-    let status = std::process::Command::new(prog)
-        .args(parts)
-        .arg(&tmp)
-        .status()?;
+    let mut cmd = std::process::Command::new(prog);
+    cmd.args(parts).arg(&tmp);
+    // When invoked from fzf's `execute(...)`, stdin/stdout point to `/dev/tty`.
+    // Daemon-backed editors like `emacsclient -t` pass ttyname(0) to a daemon
+    // that has no controlling terminal, so `/dev/tty` fails to open. Rebind
+    // stdin/stdout to the real PTY device (`/dev/pts/N` or `/dev/ttysNNN`)
+    // when available; fail open otherwise.
+    #[cfg(unix)]
+    if let Some(tty_path) = real_tty_if_dev_tty() {
+        if let (Ok(tty_in), Ok(tty_out)) = (
+            std::fs::File::open(&tty_path),
+            std::fs::OpenOptions::new().write(true).open(&tty_path),
+        ) {
+            cmd.stdin(tty_in).stdout(tty_out);
+        }
+    }
+    let status = cmd.status()?;
     if !status.success() {
         let _ = std::fs::remove_file(&tmp);
         anyhow::bail!("editor exited with an error");
@@ -708,6 +721,36 @@ fn open_in_editor(initial: &str, tag: &str) -> Result<String> {
     let edited = std::fs::read_to_string(&tmp)?;
     let _ = std::fs::remove_file(&tmp);
     Ok(edited)
+}
+
+/// If fd 0 currently points to `/dev/tty`, resolve the underlying controlling
+/// PTY path (e.g. `/dev/pts/3` on Linux, `/dev/ttys003` on macOS).
+#[cfg(unix)]
+fn real_tty_if_dev_tty() -> Option<std::path::PathBuf> {
+    let is_dev_tty = ["/proc/self/fd/0", "/dev/fd/0"]
+        .into_iter()
+        .filter_map(|p| std::fs::read_link(p).ok())
+        .any(|target| target == std::path::Path::new("/dev/tty"));
+    if !is_dev_tty {
+        return None;
+    }
+    let out = std::process::Command::new("ps")
+        .args(["-o", "tty=", "-p", &std::process::id().to_string()])
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let tty = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    if tty.is_empty() || tty == "?" {
+        return None;
+    }
+    let path = if tty.starts_with('/') {
+        std::path::PathBuf::from(tty)
+    } else {
+        std::path::PathBuf::from("/dev").join(tty)
+    };
+    path.exists().then_some(path)
 }
 
 /// Open a command's note in $EDITOR (errors if $EDITOR is unset), then save it back.
