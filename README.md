@@ -141,6 +141,21 @@ or, for bash, to the **end** of your `~/.bashrc`:
 eval "$(hindsight init bash)"
 ```
 
+or, for nushell (v0.106+), add this to your env file (`$nu.env-path`):
+
+```nu
+hindsight init nushell | save -f ~/.hindsight.nu
+```
+
+and add this to the **end** of your config file (`$nu.config-path`):
+
+```nu
+source ~/.hindsight.nu
+```
+
+(Alternatively, save it directly to Nushell's vendor autoload directory:
+`hindsight init nushell | save -f ($nu.data-dir | path join "vendor/autoload/hindsight.nu")`.)
+
 Open a new terminal (or re-source your rc file) and you're recording.
 
 ### Ordering matters: source hindsight **after** fzf
@@ -489,5 +504,5 @@ cargo uninstall hindsight
 ```
 
 Remove the `eval "$(hindsight init zsh)"` line from `~/.zshrc` (or the `init bash` line from
-`~/.bashrc`). To also drop your recorded data, delete the data directory (see
-[How it works](#how-it-works)).
+`~/.bashrc`, or `~/.hindsight.nu` / `source ~/.hindsight.nu` from your Nushell config). To also drop
+your recorded data, delete the data directory (see [How it works](#how-it-works)).

@@ -9,8 +9,8 @@ use clap::{Parser, Subcommand, ValueEnum};
 #[command(
     name = "hindsight",
     version,
-    about = "A fast command history recorder and search tool for zsh and bash",
-    long_about = "hindsight records every command you run in zsh or bash — with its working directory, exit \
+    about = "A fast command history recorder and search tool for zsh, bash, and nushell",
+    long_about = "hindsight records every command you run in zsh, bash, or nushell — with its working directory, exit \
 code, and timestamps — into a local SQLite database, and makes it easy to search, favorite, \
 annotate, and analyze your shell history.\n\n\
 FOR AI AGENTS: two read-only commands emit machine-readable JSON on stdout:\n\
@@ -36,9 +36,9 @@ enum ImportShell {
 
 #[derive(Subcommand)]
 enum Commands {
-    /// Generate shell integration code (zsh or bash).
+    /// Generate shell integration code (zsh, bash, or nushell).
     Init {
-        /// Shell to generate configuration for.
+        /// Shell to generate configuration for (zsh, bash, nushell, or nu).
         shell: String,
     },
     /// Record a pending command (called from the shell's preexec hook).
@@ -346,8 +346,11 @@ fn main() -> Result<()> {
         Commands::Init { shell } => match shell.as_str() {
             "zsh" => print!("{}", init::ZSH),
             "bash" => print!("{}", init::BASH),
+            "nushell" | "nu" => print!("{}", init::NUSHELL),
             other => {
-                anyhow::bail!("unsupported shell '{other}' (only 'zsh' and 'bash' are supported)");
+                anyhow::bail!(
+                    "unsupported shell '{other}' (supported: 'zsh', 'bash', 'nushell', 'nu')"
+                );
             }
         },
         Commands::Start { session, pwd, cmd } => {
