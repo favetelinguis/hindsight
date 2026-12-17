@@ -212,7 +212,7 @@ a note. In-picker keys:
 | `Ctrl-r` | Toggle between **history** view and **favorites-only** view           |
 | `Ctrl-s` | Star / unstar the highlighted command (create/remove a favorite)      |
 | `Ctrl-e` | Edit the highlighted command's note in `$EDITOR`                      |
-| `Ctrl-t` | Show / hide the note preview pane (bottom, hidden by default)         |
+| `Ctrl-t` | Show / hide the note preview pane (visible by default, right/bottom)  |
 | `Ctrl-o` | Explore how the command was used across sessions (usage context)      |
 | `Enter`  | Put the selected command on your prompt                               |
 

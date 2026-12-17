@@ -58,7 +58,7 @@ precmd_functions+=(__hindsight_precmd)
 #   - Ctrl-R again toggles between history and favorites-only views.
 #   - Ctrl-S stars/unstars the highlighted command (creates favorites).
 #   - Ctrl-E edits the highlighted command's note in $EDITOR.
-#   - Ctrl-T shows/hides the note preview pane (hidden by default).
+#   - Ctrl-T toggles the note preview pane (visible by default).
 #   - Ctrl-O explores how the command was used across sessions (usage context).
 # Records are NUL-terminated "<marker>\t<cmd>" (marker: ★ favorite, ✎ note);
 # --read0 framing keeps multiline commands as a single fzf item, displayed
@@ -66,24 +66,26 @@ precmd_functions+=(__hindsight_precmd)
 # marker (everything through the first tab) is stripped from the accepted
 # item. A per-run state file holds the current view so fzf's reload knows
 # what to show.
-# NOTE: keep the fzf flags in sync with the BASH widget in this file.
+# NOTE: keep the fzf flags in sync with the BASH and NUSHELL widgets in this file.
 function __hindsight_search_widget() {
     emulate -L zsh
     local state selected
     state="${TMPDIR:-/tmp}/hindsight-picker.$$.$RANDOM"
     print -r -- history > "$state"
     selected="$(command hindsight picker --state "$state" --session "$__hindsight_session" \
-        | fzf --height 60% --layout=reverse --scheme=history --read0 --highlight-line \
+        | fzf --height 40% --layout=reverse --scheme=history --read0 \
+              --style=minimal --border=top --info=inline-right \
+              --tabstop=3 --highlight-line --gutter=' ' --pointer='▌' \
+              --prompt='history ❯ ' --ghost='search history…' \
+              --footer='^r mode · ^s star · ^t note · ^e edit · ^o ctx' \
+              --footer-border=none \
               --delimiter=$'\t' --nth=2.. \
               --query "$LBUFFER" \
-              --border=rounded --border-label=' hindsight ' --border-label-pos=2 \
-              --header 'ctrl-r hist/fav   ctrl-s star   ctrl-e note   ctrl-t show note   ctrl-o context' \
-              --header-first \
               --preview 'command hindsight note show -- {2..}' \
-              --preview-window 'down,40%,wrap,border-top,hidden' \
-              --preview-label ' note ' \
+              --preview-window 'right,42%,wrap-word,border-left' \
+              --bind 'start,resize:transform:cols=${FZF_COLUMNS:-$(tput cols)}; hidden=""; if [ "$FZF_ACTION" = "resize" ] && [ "${FZF_PREVIEW_COLUMNS:-1}" = "0" ]; then hidden=",hidden"; fi; if [ "$cols" -lt 76 ]; then echo "change-preview-window(down,30%,wrap-word,border-top$hidden)"; elif [ "$cols" -gt 110 ]; then pw=$((cols - 65)); echo "change-preview-window(right,$pw,wrap-word,border-left$hidden)"; else echo "change-preview-window(right,42%,wrap-word,border-left$hidden)"; fi' \
               --bind 'ctrl-t:toggle-preview' \
-              --bind "ctrl-r:reload(command hindsight picker --state $state --session $__hindsight_session --toggle)" \
+              --bind "ctrl-r:execute-silent(if grep -qx favorites $state; then echo history > $state; else echo favorites > $state; fi)+reload(command hindsight picker --state $state --session $__hindsight_session)+transform-prompt(if grep -qx favorites $state; then printf 'favorites ❯ '; else printf 'history ❯ '; fi)" \
               --bind "ctrl-s:reload(command hindsight picker --state $state --session $__hindsight_session --star-toggle -- {2..})" \
               --bind "ctrl-e:execute(command hindsight note edit -- {2..})+reload(command hindsight picker --state $state --session $__hindsight_session)" \
               --bind "ctrl-o:execute(command hindsight context drill -- {2..})")"
@@ -302,7 +304,7 @@ fi
 #   - Ctrl-R again toggles between history and favorites-only views.
 #   - Ctrl-S stars/unstars the highlighted command (creates favorites).
 #   - Ctrl-E edits the highlighted command's note in $EDITOR.
-#   - Ctrl-T shows/hides the note preview pane (hidden by default).
+#   - Ctrl-T toggles the note preview pane (visible by default).
 #   - Ctrl-O explores how the command was used across sessions (usage context).
 # Records are NUL-terminated "<marker>\t<cmd>" (marker: ★ favorite, ✎ note);
 # --read0 framing keeps multiline commands as a single fzf item, displayed
@@ -311,23 +313,25 @@ fi
 # item. A per-run state file holds the current view so fzf's reload knows
 # what to show. On accept the command lands in the edit buffer (READLINE_LINE)
 # without running; readline redraws by itself after a bind -x handler.
-# NOTE: keep the fzf flags in sync with the ZSH widget in this file.
+# NOTE: keep the fzf flags in sync with the ZSH and NUSHELL widgets in this file.
 __hindsight_search_widget() {
     local state selected
     state="${TMPDIR:-/tmp}/hindsight-picker.$$.$RANDOM"
     printf 'history\n' > "$state"
     selected="$(command hindsight picker --state "$state" --session "$__hindsight_session" \
-        | fzf --height 60% --layout=reverse --scheme=history --read0 --highlight-line \
+        | fzf --height 40% --layout=reverse --scheme=history --read0 \
+              --style=minimal --border=top --info=inline-right \
+              --tabstop=3 --highlight-line --gutter=' ' --pointer='▌' \
+              --prompt='history ❯ ' --ghost='search history…' \
+              --footer='^r mode · ^s star · ^t note · ^e edit · ^o ctx' \
+              --footer-border=none \
               --delimiter=$'\t' --nth=2.. \
               --query "${READLINE_LINE:0:READLINE_POINT}" \
-              --border=rounded --border-label=' hindsight ' --border-label-pos=2 \
-              --header 'ctrl-r hist/fav   ctrl-s star   ctrl-e note   ctrl-t show note   ctrl-o context' \
-              --header-first \
               --preview 'command hindsight note show -- {2..}' \
-              --preview-window 'down,40%,wrap,border-top,hidden' \
-              --preview-label ' note ' \
+              --preview-window 'right,42%,wrap-word,border-left' \
+              --bind 'start,resize:transform:cols=${FZF_COLUMNS:-$(tput cols)}; hidden=""; if [ "$FZF_ACTION" = "resize" ] && [ "${FZF_PREVIEW_COLUMNS:-1}" = "0" ]; then hidden=",hidden"; fi; if [ "$cols" -lt 76 ]; then echo "change-preview-window(down,30%,wrap-word,border-top$hidden)"; elif [ "$cols" -gt 110 ]; then pw=$((cols - 65)); echo "change-preview-window(right,$pw,wrap-word,border-left$hidden)"; else echo "change-preview-window(right,42%,wrap-word,border-left$hidden)"; fi' \
               --bind 'ctrl-t:toggle-preview' \
-              --bind "ctrl-r:reload(command hindsight picker --state $state --session $__hindsight_session --toggle)" \
+              --bind "ctrl-r:execute-silent(if grep -qx favorites $state; then echo history > $state; else echo favorites > $state; fi)+reload(command hindsight picker --state $state --session $__hindsight_session)+transform-prompt(if grep -qx favorites $state; then printf 'favorites ❯ '; else printf 'history ❯ '; fi)" \
               --bind "ctrl-s:reload(command hindsight picker --state $state --session $__hindsight_session --star-toggle -- {2..})" \
               --bind "ctrl-e:execute(command hindsight note edit -- {2..})+reload(command hindsight picker --state $state --session $__hindsight_session)" \
               --bind "ctrl-o:execute(command hindsight context drill -- {2..})")"
@@ -505,24 +509,29 @@ export def --env __hindsight_search_widget [] {
     let query = ($buf | str substring 0..<$cursor)
     let session = $env.__hindsight_session
     let fzf_args = [
-        "--height" "60%"
+        "--height" "40%"
         "--layout=reverse"
         "--scheme=history"
         "--read0"
+        "--style=minimal"
+        "--border=top"
+        "--info=inline-right"
+        "--tabstop=3"
         "--highlight-line"
+        "--gutter= "
+        "--pointer=▌"
+        "--prompt=history ❯ "
+        "--ghost=search history…"
+        "--footer=^r mode · ^s star · ^t note · ^e edit · ^o ctx"
+        "--footer-border=none"
         "--delimiter=\t"
         "--nth=2.."
         "--query" $query
-        "--border=rounded"
-        "--border-label= hindsight "
-        "--border-label-pos=2"
-        "--header" "ctrl-r hist/fav   ctrl-s star   ctrl-e note   ctrl-t show note   ctrl-o context"
-        "--header-first"
         "--preview" "command hindsight note show -- {2..}"
-        "--preview-window" "down,40%,wrap,border-top,hidden"
-        "--preview-label" " note "
+        "--preview-window" "right,42%,wrap-word,border-left"
+        "--bind" 'start,resize:transform:cols=${FZF_COLUMNS:-$(tput cols)}; hidden=""; if [ "$FZF_ACTION" = "resize" ] && [ "${FZF_PREVIEW_COLUMNS:-1}" = "0" ]; then hidden=",hidden"; fi; if [ "$cols" -lt 76 ]; then echo "change-preview-window(down,30%,wrap-word,border-top$hidden)"; elif [ "$cols" -gt 110 ]; then pw=$((cols - 65)); echo "change-preview-window(right,$pw,wrap-word,border-left$hidden)"; else echo "change-preview-window(right,42%,wrap-word,border-left$hidden)"; fi'
         "--bind" "ctrl-t:toggle-preview"
-        "--bind" $"ctrl-r:reload\(command hindsight picker --state ($state) --session ($session) --toggle\)"
+        "--bind" $"ctrl-r:execute-silent\(if grep -qx favorites ($state); then echo history > ($state); else echo favorites > ($state); fi\)+reload\(command hindsight picker --state ($state) --session ($session)\)+transform-prompt\(if grep -qx favorites ($state); then printf 'favorites ❯ '; else printf 'history ❯ '; fi\)"
         "--bind" $"ctrl-s:reload\(command hindsight picker --state ($state) --session ($session) --star-toggle -- {2..}\)"
         "--bind" $"ctrl-e:execute\(command hindsight note edit -- {2..}\)+reload\(command hindsight picker --state ($state) --session ($session)\)"
         "--bind" $"ctrl-o:execute\(command hindsight context drill -- {2..}\)"
